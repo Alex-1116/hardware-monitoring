@@ -8,6 +8,38 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { AlertPanel } from './components/AlertPanel';
 import { SystemInfo, Settings } from './types';
 
+// Mock data for development and fallback
+const getMockSystemInfo = (): SystemInfo => {
+  return {
+    cpu: {
+      usage: Math.random() * 40 + 30,
+      temperature: Math.random() * 20 + 50,
+      speed: 3.2,
+      cores: 8,
+    },
+    memory: {
+      usage: Math.random() * 30 + 50,
+      used: Math.random() * 4 + 6,
+      total: 16,
+    },
+    disk: {
+      usage: Math.random() * 20 + 60,
+      readSpeed: Math.random() * 100 + 100,
+      writeSpeed: Math.random() * 50 + 50,
+    },
+    gpu: {
+      usage: Math.random() * 30 + 20,
+      temperature: Math.random() * 20 + 55,
+      vramUsed: Math.random() * 2 + 2,
+      vramTotal: 8,
+    },
+    battery: {
+      percent: Math.random() * 40 + 60,
+      isCharging: false,
+    },
+  };
+};
+
 const App = () => {
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
   const [settings, setSettings] = useState<Settings>({
@@ -30,12 +62,28 @@ const App = () => {
   const fetchSystemInfo = async () => {
     try {
       setError(null);
-      const info = await window.electronAPI.getSystemInfo();
-      setSystemInfo(info);
-      checkAlerts(info);
+      
+      if (window.electronAPI) {
+        const info = await window.electronAPI.getSystemInfo();
+        if (info) {
+          setSystemInfo(info);
+          checkAlerts(info);
+        } else {
+          throw new Error('No data received');
+        }
+      } else {
+        // Fallback to mock data in non-Electron environment
+        const mockData = getMockSystemInfo();
+        setSystemInfo(mockData);
+        checkAlerts(mockData);
+      }
     } catch (error) {
       console.error('Error fetching system info:', error);
-      setError('Failed to fetch system info');
+      setError('Failed to fetch system info, using demo data');
+      // Fallback to mock data
+      const mockData = getMockSystemInfo();
+      setSystemInfo(mockData);
+      checkAlerts(mockData);
     } finally {
       setIsLoading(false);
     }
@@ -87,7 +135,7 @@ const App = () => {
 
   return (
     <div
-      className={`min-h-screen ${bgColor} ${textColor} p-4 transition-all duration-300`}
+      className={`min-h-screen ${bgColor} ${textColor} p-4 pb-8 transition-all duration-300 overflow-y-auto`}
       style={{ opacity: settings.transparency }}
     >
       <div className="flex justify-between items-center mb-4">
@@ -135,9 +183,11 @@ const App = () => {
       )}
 
       {showSettings ? (
-        <SettingsPanel settings={settings} setSettings={setSettings} onClose={() => setShowSettings(false)} />
+        <div className="pb-4">
+          <SettingsPanel settings={settings} setSettings={setSettings} onClose={() => setShowSettings(false)} />
+        </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4 pb-4">
           <CpuMonitor data={systemInfo?.cpu} settings={settings} />
           <MemoryMonitor data={systemInfo?.memory} settings={settings} />
           

@@ -1,7 +1,14 @@
 /// <reference types="vite/client" />
 
-interface Window {
-  electronAPI: {
-    getSystemInfo: () => Promise<any>;
-  };
+declare global {
+  interface Window {
+    electronAPI?: {
+      getSystemInfo: () => Promise<any>;
+      toggleAlwaysOnTop: (isAlwaysOnTop: boolean) => Promise<boolean>;
+      minimizeWindow: () => Promise<void>;
+      closeWindow: () => Promise<void>;
+    };
+  }
 }
+
+export {};

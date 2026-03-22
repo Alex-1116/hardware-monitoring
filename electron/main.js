@@ -11,17 +11,23 @@ const __dirname = path.dirname(__filename);
 
 function createWindow() {
   const mainWindow = new BrowserWindow({
-    width: 400,
+    width: 380,
     height: 600,
     frame: true,
     transparent: false,
     alwaysOnTop: true,
     show: true,
+    resizable: true,
+    minimizable: true,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: false,
+    title: 'Hardware Monitor',
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: false,
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
 
@@ -33,7 +39,20 @@ function createWindow() {
 
   mainWindow.setAlwaysOnTop(true, 'screen-saver');
   mainWindow.show();
-  mainWindow.webContents.openDevTools();
+  
+  // Only open devtools in development
+  if (process.env.VITE_DEV_SERVER_URL) {
+    mainWindow.webContents.openDevTools({ mode: 'detach' });
+  }
+
+  // Handle window visibility changes
+  mainWindow.on('minimize', () => {
+    mainWindow.setAlwaysOnTop(false);
+  });
+
+  mainWindow.on('restore', () => {
+    mainWindow.setAlwaysOnTop(true, 'screen-saver');
+  });
 }
 
 app.whenReady().then(() => {
@@ -61,6 +80,24 @@ ipcMain.handle('get-system-info', async () => {
       si.networkStats(),
     ]);
 
+    // Try to get GPU info
+    let gpuInfo = {
+      usage: 0,
+      temperature: 0,
+      vramUsed: 0,
+      vramTotal: 0,
+    };
+
+    if (graphics && graphics.controllers && graphics.controllers.length > 0) {
+      const gpu = graphics.controllers[0];
+      gpuInfo = {
+        usage: gpu.utilizationGpu || 0,
+        temperature: gpu.temperatureGpu || 0,
+        vramUsed: gpu.memoryUsed ? parseFloat((gpu.memoryUsed / 1024).toFixed(2)) : 0,
+        vramTotal: gpu.memoryTotal ? parseFloat((gpu.memoryTotal / 1024).toFixed(2)) : 0,
+      };
+    }
+
     return {
       cpu: {
         usage: parseFloat(currentLoad.currentLoad.toFixed(1)),
@@ -78,12 +115,7 @@ ipcMain.handle('get-system-info', async () => {
         readSpeed: network.length > 0 ? parseFloat((network[0].rx_bytes / 1024 / 1024).toFixed(2)) : 0,
         writeSpeed: network.length > 0 ? parseFloat((network[0].tx_bytes / 1024 / 1024).toFixed(2)) : 0,
       },
-      gpu: {
-        usage: 0,
-        temperature: 0,
-        vramUsed: 0,
-        vramTotal: 0,
-      },
+      gpu: gpuInfo,
       battery: {
         percent: battery.percent,
         isCharging: battery.isCharging,
@@ -92,5 +124,31 @@ ipcMain.handle('get-system-info', async () => {
   } catch (error) {
     console.error('Error getting system info:', error);
     return null;
+  }
+});
+
+// Handle always on top toggle
+ipcMain.handle('toggle-always-on-top', async (_, isAlwaysOnTop) => {
+  const win = BrowserWindow.getFocusedWindow();
+  if (win) {
+    win.setAlwaysOnTop(isAlwaysOnTop, 'screen-saver');
+    return win.isAlwaysOnTop();
+  }
+  return false;
+});
+
+// Handle minimize
+ipcMain.handle('minimize-window', async () => {
+  const win = BrowserWindow.getFocusedWindow();
+  if (win) {
+    win.minimize();
+  }
+});
+
+// Handle close
+ipcMain.handle('close-window', async () => {
+  const win = BrowserWindow.getFocusedWindow();
+  if (win) {
+    win.close();
   }
 });

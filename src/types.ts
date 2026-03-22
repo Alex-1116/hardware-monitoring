@@ -86,9 +86,13 @@ export interface GpuMonitorProps {
   settings: Settings;
 }
 
+export type SetSettingsAction = 
+  | Settings
+  | ((prev: Settings) => Settings);
+
 export interface SettingsPanelProps {
   settings: Settings;
-  setSettings: React.Dispatch<React.SetStateAction<Settings>>;
+  setSettings: (action: SetSettingsAction) => void;
   onClose: () => void;
 }
 
