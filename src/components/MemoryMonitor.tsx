@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer } from 'recharts';
-import { MemoryMonitorProps } from '../types';
+import type { MemoryMonitorProps } from '../types';
 
-export const MemoryMonitor = ({ data, settings }: MemoryMonitorProps) => {
+export const MemoryMonitor = ({ data, settings, isCompact }: MemoryMonitorProps) => {
   const [history, setHistory] = useState<{ time: number; usage: number }[]>([]);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export const MemoryMonitor = ({ data, settings }: MemoryMonitorProps) => {
 
   if (!data) {
     return (
-      <div className={`p-4 rounded-lg border ${settings.darkMode ? 'border-gray-700 bg-gray-800' : 'border-gray-200 bg-gray-50'}`}>
+      <div className={`p-4 rounded-lg border ${settings.darkMode ? 'border-gray-700 bg-gray-800' : 'border-gray-200 bg-gray-50'} ${isCompact ? 'py-2' : ''}`}>
         <div className="animate-pulse">
           <div className="h-4 bg-gray-300 rounded w-1/4 mb-4"></div>
           <div className="h-2 bg-gray-300 rounded mb-2"></div>
@@ -45,8 +45,61 @@ export const MemoryMonitor = ({ data, settings }: MemoryMonitorProps) => {
     );
   }
 
+  // 简洁模式
+  if (isCompact) {
+    return (
+      <div className={`p-2 rounded-lg border ${settings.darkMode ? 'border-gray-700 bg-gray-800/50' : 'border-gray-200 bg-gray-50'}`}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <svg className="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+            <span className="text-sm font-medium">RAM</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className={`text-lg font-bold ${getStatusColor(data.usage)}`}>
+              {data.usage}%
+            </span>
+            <span className="text-xs text-gray-400">
+              {convertStorage(data.used)}/{convertStorage(data.total)} {settings.storageUnit}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 数字显示模式
+  if (settings.displayStyle === 'number') {
+    return (
+      <div className={`p-4 rounded-lg border ${settings.darkMode ? 'border-gray-700 bg-gray-800/50' : 'border-gray-200 bg-gray-50'}`}>
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <svg className="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+            <h3 className="font-semibold">Memory</h3>
+          </div>
+          <span className={`text-3xl font-bold ${getStatusColor(data.usage)}`}>
+            {data.usage}%
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-center">
+          <div className={`p-2 rounded ${settings.darkMode ? 'bg-gray-700' : 'bg-gray-100'}`}>
+            <div className="text-xs text-gray-400">Used</div>
+            <div className="font-semibold">{convertStorage(data.used)} {settings.storageUnit}</div>
+          </div>
+          <div className={`p-2 rounded ${settings.darkMode ? 'bg-gray-700' : 'bg-gray-100'}`}>
+            <div className="text-xs text-gray-400">Total</div>
+            <div className="font-semibold">{convertStorage(data.total)} {settings.storageUnit}</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`p-4 rounded-lg border ${settings.darkMode ? 'border-gray-700 bg-gray-800' : 'border-gray-200 bg-gray-50'}`}>
+    <div className={`p-4 rounded-lg border ${settings.darkMode ? 'border-gray-700 bg-gray-800/50' : 'border-gray-200 bg-gray-50'}`}>
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <svg className="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from 'react';
+
 export interface SystemInfo {
   cpu: {
     usage: number;
@@ -24,6 +26,11 @@ export interface SystemInfo {
   battery: {
     percent: number;
     isCharging: boolean;
+  };
+  processes?: {
+    running: number;
+    blocked: number;
+    sleeping: number;
   };
 }
 
@@ -69,26 +76,30 @@ export interface GpuData {
 export interface CpuMonitorProps {
   data?: CpuData;
   settings: Settings;
+  isCompact?: boolean;
 }
 
 export interface MemoryMonitorProps {
   data?: MemoryData;
   settings: Settings;
+  isCompact?: boolean;
 }
 
 export interface DiskMonitorProps {
   data?: DiskData;
   settings: Settings;
+  isCompact?: boolean;
 }
 
 export interface GpuMonitorProps {
   data?: GpuData;
   settings: Settings;
+  isCompact?: boolean;
 }
 
 export interface SettingsPanelProps {
   settings: Settings;
-  setSettings: React.Dispatch<React.SetStateAction<Settings>>;
+  setSettings: Dispatch<SetStateAction<Settings>>;
   onClose: () => void;
 }
 

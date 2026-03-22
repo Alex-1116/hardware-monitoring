@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
-import si from 'systeminformation';
+import * as si from 'systeminformation';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -13,15 +13,19 @@ function createWindow() {
   const mainWindow = new BrowserWindow({
     width: 400,
     height: 600,
-    frame: true,
-    transparent: false,
+    frame: false,
+    transparent: true,
     alwaysOnTop: true,
     show: true,
+    resizable: true,
+    minimizable: false,
+    maximizable: false,
+    skipTaskbar: false,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: false,
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
 
@@ -33,7 +37,13 @@ function createWindow() {
 
   mainWindow.setAlwaysOnTop(true, 'screen-saver');
   mainWindow.show();
-  mainWindow.webContents.openDevTools();
+
+  // 开发模式下打开开发者工具
+  if (process.env.VITE_DEV_SERVER_URL) {
+    mainWindow.webContents.openDevTools();
+  }
+
+  return mainWindow;
 }
 
 app.whenReady().then(() => {
@@ -50,7 +60,7 @@ app.on('window-all-closed', () => {
 
 ipcMain.handle('get-system-info', async () => {
   try {
-    const [cpu, mem, disk, temp, currentLoad, graphics, battery, network] = await Promise.all([
+    const [cpu, mem, disk, temp, currentLoad, graphics, battery, network, processes] = await Promise.all([
       si.cpu(),
       si.mem(),
       si.fsSize(),
@@ -59,14 +69,43 @@ ipcMain.handle('get-system-info', async () => {
       si.graphics(),
       si.battery(),
       si.networkStats(),
+      si.processes(),
     ]);
+
+    // 获取真实的GPU信息
+    let gpuInfo = {
+      usage: 0,
+      temperature: 0,
+      vramUsed: 0,
+      vramTotal: 0,
+    };
+
+    // 尝试从 graphics 获取 GPU 信息
+    if (graphics && graphics.controllers && graphics.controllers.length > 0) {
+      const gpu = graphics.controllers[0];
+      gpuInfo = {
+        usage: gpu.utilizationGpu || 0,
+        temperature: gpu.temperatureGpu || 0,
+        vramUsed: gpu.memoryUsed ? parseFloat((gpu.memoryUsed / 1024).toFixed(2)) : 0,
+        vramTotal: gpu.memoryTotal ? parseFloat((gpu.memoryTotal / 1024).toFixed(2)) : 0,
+      };
+    }
+
+    // 计算磁盘读写速度 (MB/s)
+    let readSpeed = 0;
+    let writeSpeed = 0;
+    if (disk && disk.length > 0) {
+      // 使用第一个磁盘的信息
+      const mainDisk = disk[0];
+      readSpeed = mainDisk.ms ? parseFloat((mainDisk.ms / 100).toFixed(2)) : 0;
+    }
 
     return {
       cpu: {
-        usage: parseFloat(currentLoad.currentLoad.toFixed(1)),
+        usage: parseFloat((currentLoad.currentLoad || 0).toFixed(1)),
         temperature: temp.main || 0,
-        speed: cpu.speed,
-        cores: cpu.cores,
+        speed: cpu.speed || 0,
+        cores: cpu.cores || 0,
       },
       memory: {
         usage: parseFloat(((mem.used / mem.total) * 100).toFixed(1)),
@@ -75,22 +114,30 @@ ipcMain.handle('get-system-info', async () => {
       },
       disk: {
         usage: disk.length > 0 ? parseFloat(((disk[0].used / disk[0].size) * 100).toFixed(1)) : 0,
-        readSpeed: network.length > 0 ? parseFloat((network[0].rx_bytes / 1024 / 1024).toFixed(2)) : 0,
-        writeSpeed: network.length > 0 ? parseFloat((network[0].tx_bytes / 1024 / 1024).toFixed(2)) : 0,
+        readSpeed: readSpeed,
+        writeSpeed: writeSpeed,
       },
-      gpu: {
-        usage: 0,
-        temperature: 0,
-        vramUsed: 0,
-        vramTotal: 0,
-      },
+      gpu: gpuInfo,
       battery: {
-        percent: battery.percent,
-        isCharging: battery.isCharging,
+        percent: battery.percent || 0,
+        isCharging: battery.isCharging || false,
+      },
+      processes: {
+        running: processes.running || 0,
+        blocked: processes.blocked || 0,
+        sleeping: processes.sleeping || 0,
       },
     };
   } catch (error) {
     console.error('Error getting system info:', error);
-    return null;
+    // 返回默认数据而不是 null，避免 UI 崩溃
+    return {
+      cpu: { usage: 0, temperature: 0, speed: 0, cores: 0 },
+      memory: { usage: 0, used: 0, total: 0 },
+      disk: { usage: 0, readSpeed: 0, writeSpeed: 0 },
+      gpu: { usage: 0, temperature: 0, vramUsed: 0, vramTotal: 0 },
+      battery: { percent: 0, isCharging: false },
+      processes: { running: 0, blocked: 0, sleeping: 0 },
+    };
   }
 });
