@@ -38,6 +38,7 @@ export interface Settings {
   temperatureUnit: 'C' | 'F';
   storageUnit: 'GB' | 'MB';
   isExpanded: boolean;
+  alwaysOnTop: boolean;
 }
 
 export interface CpuData {
@@ -88,7 +89,7 @@ export interface GpuMonitorProps {
 
 export interface SettingsPanelProps {
   settings: Settings;
-  setSettings: React.Dispatch<React.SetStateAction<Settings>>;
+  setSettings: (settings: Settings | ((prev: Settings) => Settings)) => void;
   onClose: () => void;
 }
 
