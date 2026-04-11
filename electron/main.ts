@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, screen } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import * as si from 'systeminformation'
@@ -96,7 +96,7 @@ async function getDiskInfo() {
 
 async function getFanInfo() {
   try {
-    const data = await si.system()
+    await si.system()
     return []
   } catch {
     return []
@@ -105,25 +105,77 @@ async function getFanInfo() {
 
 async function getVoltageInfo() {
   try {
-    const data = await si.system()
+    await si.system()
     return []
   } catch {
     return []
   }
 }
 
+let previousNetworkStats: { rx_bytes: number; tx_bytes: number; timestamp: number } | null = null
+
+async function getNetworkInfo() {
+  try {
+    const [networkStats, inetLatency] = await Promise.all([
+      si.networkStats(),
+      si.inetLatency()
+    ])
+    
+    const defaultInterface = networkStats.find(n => n.iface !== 'lo') || networkStats[0]
+    
+    let uploadSpeed = 0
+    let downloadSpeed = 0
+    
+    if (defaultInterface && previousNetworkStats) {
+      const timeDelta = (Date.now() - previousNetworkStats.timestamp) / 1000
+      if (timeDelta > 0) {
+        const rxDelta = defaultInterface.rx_bytes - previousNetworkStats.rx_bytes
+        const txDelta = defaultInterface.tx_bytes - previousNetworkStats.tx_bytes
+        downloadSpeed = Math.max(0, rxDelta / timeDelta / (1024 * 1024))
+        uploadSpeed = Math.max(0, txDelta / timeDelta / (1024 * 1024))
+      }
+    }
+    
+    if (defaultInterface) {
+      previousNetworkStats = {
+        rx_bytes: defaultInterface.rx_bytes,
+        tx_bytes: defaultInterface.tx_bytes,
+        timestamp: Date.now()
+      }
+    }
+    
+    return {
+      uploadSpeed,
+      downloadSpeed,
+      latency: inetLatency || 0,
+      isOnline: true,
+      interfaceName: defaultInterface?.iface || 'unknown'
+    }
+  } catch (error) {
+    console.error('Error getting network info:', error)
+    return {
+      uploadSpeed: 0,
+      downloadSpeed: 0,
+      latency: 0,
+      isOnline: false,
+      interfaceName: 'unknown'
+    }
+  }
+}
+
 async function getAllInfo() {
   try {
-    const [cpu, memory, gpu, disk, fans, voltages] = await Promise.all([
+    const [cpu, memory, gpu, disk, fans, voltages, network] = await Promise.all([
       getCpuInfo(),
       getMemoryInfo(),
       getGpuInfo(),
       getDiskInfo(),
       getFanInfo(),
-      getVoltageInfo()
+      getVoltageInfo(),
+      getNetworkInfo()
     ])
     
-    return { cpu, memory, gpu, disk, fans, voltages }
+    return { cpu, memory, gpu, disk, fans, voltages, network }
   } catch (error) {
     console.error('Error getting all info:', error)
     return null
@@ -214,6 +266,7 @@ ipcMain.handle('get-gpu-info', getGpuInfo)
 ipcMain.handle('get-disk-info', getDiskInfo)
 ipcMain.handle('get-fan-info', getFanInfo)
 ipcMain.handle('get-voltage-info', getVoltageInfo)
+ipcMain.handle('get-network-info', getNetworkInfo)
 ipcMain.handle('get-all-info', getAllInfo)
 
 ipcMain.handle('toggle-floating-window', () => {
