@@ -6,6 +6,7 @@ import { CpuCard } from './components/CpuCard'
 import { MemoryCard } from './components/MemoryCard'
 import { GpuCard } from './components/GpuCard'
 import { DiskCard } from './components/DiskCard'
+import { NetworkCard } from './components/NetworkCard'
 import { SettingsPanel } from './components/SettingsPanel'
 import { isHighTemperature, isHighUsage } from './utils/formatters'
 import './App.css'
@@ -17,10 +18,28 @@ function AppContent() {
   const [expanded, setExpanded] = useState(true)
   const [alerts, setAlerts] = useState<string[]>([])
 
+  const [isOnline, setIsOnline] = useState(navigator.onLine)
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true)
+    const handleOffline = () => setIsOnline(false)
+
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+    }
+  }, [])
+
   useEffect(() => {
     if (hardwareInfo) {
       const newAlerts: string[] = []
       
+      if (!isOnline || !hardwareInfo.network.isOnline) {
+        newAlerts.push('网络连接已断开')
+      }
       if (isHighTemperature(hardwareInfo.cpu.temperature, settings.cpuTempThreshold)) {
         newAlerts.push(`CPU 温度过高: ${hardwareInfo.cpu.temperature.toFixed(1)}°C`)
       }
@@ -33,7 +52,7 @@ function AppContent() {
       
       setAlerts(newAlerts)
     }
-  }, [hardwareInfo, settings])
+  }, [hardwareInfo, settings, isOnline])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', settings.theme)
@@ -118,6 +137,7 @@ function AppContent() {
           <>
             <CpuCard data={hardwareInfo.cpu} settings={settings} expanded={expanded} />
             <MemoryCard data={hardwareInfo.memory} settings={settings} expanded={expanded} />
+            <NetworkCard data={hardwareInfo.network} settings={settings} expanded={expanded} />
             {expanded && (
               <>
                 <GpuCard data={hardwareInfo.gpu} settings={settings} expanded={expanded} />

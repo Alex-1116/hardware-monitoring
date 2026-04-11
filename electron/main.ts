@@ -112,18 +112,51 @@ async function getVoltageInfo() {
   }
 }
 
+async function getNetworkInfo() {
+  try {
+    const [networkStats, networkInterfaces, pingLatency] = await Promise.all([
+      si.networkStats(),
+      si.networkInterfaces(),
+      si.inetLatency().catch(() => 0)
+    ])
+
+    const defaultInterface = Array.isArray(networkStats) ? networkStats[0] : networkStats
+    const activeInterface = networkInterfaces.find(iface => iface.operstate === 'up' && (iface.type === 'wireless' || iface.type === 'wired'))
+
+    return {
+      uploadSpeed: defaultInterface?.tx_sec ? defaultInterface.tx_sec / (1024 * 1024) : 0,
+      downloadSpeed: defaultInterface?.rx_sec ? defaultInterface.rx_sec / (1024 * 1024) : 0,
+      pingLatency: typeof pingLatency === 'number' ? pingLatency : 0,
+      isOnline: true,
+      interfaceName: activeInterface?.iface || '未知',
+      connectionType: activeInterface?.type || 'unknown'
+    }
+  } catch (error) {
+    console.error('Error getting network info:', error)
+    return {
+      uploadSpeed: 0,
+      downloadSpeed: 0,
+      pingLatency: 0,
+      isOnline: false,
+      interfaceName: '未知',
+      connectionType: 'unknown'
+    }
+  }
+}
+
 async function getAllInfo() {
   try {
-    const [cpu, memory, gpu, disk, fans, voltages] = await Promise.all([
+    const [cpu, memory, gpu, disk, fans, voltages, network] = await Promise.all([
       getCpuInfo(),
       getMemoryInfo(),
       getGpuInfo(),
       getDiskInfo(),
       getFanInfo(),
-      getVoltageInfo()
+      getVoltageInfo(),
+      getNetworkInfo()
     ])
     
-    return { cpu, memory, gpu, disk, fans, voltages }
+    return { cpu, memory, gpu, disk, fans, voltages, network }
   } catch (error) {
     console.error('Error getting all info:', error)
     return null
@@ -214,6 +247,7 @@ ipcMain.handle('get-gpu-info', getGpuInfo)
 ipcMain.handle('get-disk-info', getDiskInfo)
 ipcMain.handle('get-fan-info', getFanInfo)
 ipcMain.handle('get-voltage-info', getVoltageInfo)
+ipcMain.handle('get-network-info', getNetworkInfo)
 ipcMain.handle('get-all-info', getAllInfo)
 
 ipcMain.handle('toggle-floating-window', () => {
