@@ -1,4 +1,4 @@
-import type { CpuInfo, MemoryInfo, GpuInfo, DiskInfo, FanInfo, VoltageInfo, AllHardwareInfo } from '../../electron/preload'
+import type { CpuInfo, MemoryInfo, GpuInfo, DiskInfo, FanInfo, VoltageInfo, NetworkInfo, AllHardwareInfo } from '../../electron/preload'
 
 export type {
   CpuInfo,
@@ -7,6 +7,7 @@ export type {
   DiskInfo,
   FanInfo,
   VoltageInfo,
+  NetworkInfo,
   AllHardwareInfo
 }
 
