@@ -38,6 +38,13 @@ export interface VoltageInfo {
   value: number
 }
 
+export interface NetworkInfo {
+  uploadSpeed: number
+  downloadSpeed: number
+  latency: number
+  isConnected: boolean
+}
+
 export interface AllHardwareInfo {
   cpu: CpuInfo
   memory: MemoryInfo
@@ -45,6 +52,7 @@ export interface AllHardwareInfo {
   disk: DiskInfo
   fans: FanInfo[]
   voltages: VoltageInfo[]
+  network: NetworkInfo
 }
 
 contextBridge.exposeInMainWorld('electronAPI', {
@@ -54,6 +62,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getDiskInfo: (): Promise<DiskInfo> => ipcRenderer.invoke('get-disk-info'),
   getFanInfo: (): Promise<FanInfo[]> => ipcRenderer.invoke('get-fan-info'),
   getVoltageInfo: (): Promise<VoltageInfo[]> => ipcRenderer.invoke('get-voltage-info'),
+  getNetworkInfo: (): Promise<NetworkInfo> => ipcRenderer.invoke('get-network-info'),
   getAllInfo: (): Promise<AllHardwareInfo> => ipcRenderer.invoke('get-all-info'),
   toggleFloatingWindow: (): Promise<boolean> => ipcRenderer.invoke('toggle-floating-window'),
   setWindowOpacity: (opacity: number): Promise<void> => ipcRenderer.invoke('set-window-opacity', opacity),

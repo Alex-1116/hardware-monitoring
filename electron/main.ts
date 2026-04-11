@@ -112,18 +112,92 @@ async function getVoltageInfo() {
   }
 }
 
+let previousRxBytes = 0
+let previousTxBytes = 0
+let lastNetworkCheck = 0
+
+async function getNetworkInfo() {
+  try {
+    const networkInterfaces = await si.networkInterfaces()
+    const activeInterface = networkInterfaces.find(iface => 
+      iface.operstate === 'up' && 
+      !iface.internal &&
+      iface.iface !== 'lo0' && 
+      iface.iface !== 'lo' && 
+      !iface.iface.startsWith('docker')
+    )
+    
+    const isConnected = !!activeInterface
+    
+    const networkStats = await si.networkStats()
+    const defaultInterface = networkStats.find(iface => 
+      iface.iface !== 'lo0' && iface.iface !== 'lo' && !iface.iface.startsWith('docker')
+    ) || networkStats[0]
+    
+    const currentTime = Date.now()
+    const timeDiff = (currentTime - lastNetworkCheck) / 1000 || 1
+    
+    let uploadSpeed = 0
+    let downloadSpeed = 0
+    
+    if (defaultInterface && lastNetworkCheck > 0) {
+      const rxDiff = (defaultInterface.rx_bytes || 0) - previousRxBytes
+      const txDiff = (defaultInterface.tx_bytes || 0) - previousTxBytes
+      
+      downloadSpeed = Math.max(0, rxDiff / timeDiff) / (1024 * 1024)
+      uploadSpeed = Math.max(0, txDiff / timeDiff) / (1024 * 1024)
+    }
+    
+    if (defaultInterface) {
+      previousRxBytes = defaultInterface.rx_bytes || 0
+      previousTxBytes = defaultInterface.tx_bytes || 0
+    }
+    lastNetworkCheck = currentTime
+    
+    let latency = 0
+    if (isConnected) {
+      try {
+        const latencyResult = await si.inetLatency('8.8.8.8')
+        if (latencyResult && latencyResult > 0) {
+          latency = Math.round(latencyResult * 1000)
+        }
+      } catch {
+        try {
+          const latencyResult = await si.inetLatency()
+          if (latencyResult && latencyResult > 0) {
+            latency = Math.round(latencyResult * 1000)
+          }
+        } catch {
+          latency = 0
+        }
+      }
+    }
+    
+    return {
+      uploadSpeed: Math.round(uploadSpeed * 100) / 100,
+      downloadSpeed: Math.round(downloadSpeed * 100) / 100,
+      latency,
+      isConnected
+    }
+  } catch (error) {
+    console.error('Error getting network info:', error)
+    return { uploadSpeed: 0, downloadSpeed: 0, latency: 0, isConnected: false }
+  }
+}
+
 async function getAllInfo() {
   try {
-    const [cpu, memory, gpu, disk, fans, voltages] = await Promise.all([
+    const [cpu, memory, gpu, disk, fans, voltages, network] = await Promise.all([
       getCpuInfo(),
       getMemoryInfo(),
       getGpuInfo(),
       getDiskInfo(),
       getFanInfo(),
-      getVoltageInfo()
+      getVoltageInfo(),
+      getNetworkInfo()
     ])
     
-    return { cpu, memory, gpu, disk, fans, voltages }
+    return { cpu, memory, gpu, disk, fans, voltages, network }
   } catch (error) {
     console.error('Error getting all info:', error)
     return null
@@ -214,6 +288,7 @@ ipcMain.handle('get-gpu-info', getGpuInfo)
 ipcMain.handle('get-disk-info', getDiskInfo)
 ipcMain.handle('get-fan-info', getFanInfo)
 ipcMain.handle('get-voltage-info', getVoltageInfo)
+ipcMain.handle('get-network-info', getNetworkInfo)
 ipcMain.handle('get-all-info', getAllInfo)
 
 ipcMain.handle('toggle-floating-window', () => {

@@ -86,3 +86,12 @@
   font-size: 12px;
   font-weight: 600;
 }
+
+.hardware-card.offline {
+  opacity: 0.7;
+  border-color: #ef4444;
+}
+
+.hardware-card.offline .card-header {
+  color: #ef4444;
+}
