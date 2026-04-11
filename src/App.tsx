@@ -64,6 +64,12 @@ function AppContent() {
   return (
     <div className="app">
       <header className="app-header">
+        <div className="header-left">
+          <button className="icon-btn">🔄</button>
+          <button className="icon-btn">☀️</button>
+          <button className="icon-btn">📖</button>
+          <button className="icon-btn">⚙️</button>
+        </div>
         <h1>硬件监控</h1>
         <div className="header-actions">
           <button

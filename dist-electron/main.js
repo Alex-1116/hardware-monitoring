@@ -1,4 +1,4 @@
-import { BrowserWindow, app, ipcMain, screen } from "electron";
+import { BrowserWindow, app, ipcMain } from "electron";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import * as si from "systeminformation";
@@ -75,7 +75,7 @@ async function getDiskInfo() {
 	try {
 		const [fsSize, disksIO] = await Promise.all([si.fsSize(), si.disksIO()]);
 		const mainDisk = fsSize[0];
-		const io = disksIO[0];
+		const io = Array.isArray(disksIO) ? disksIO[0] : null;
 		return {
 			usage: mainDisk ? Math.round(mainDisk.used / mainDisk.size * 100) : 0,
 			readSpeed: io?.rIO_sec ? io.rIO_sec / (1024 * 1024) : 0,
@@ -134,13 +134,12 @@ async function getAllInfo() {
 	}
 }
 function createWindow() {
-	const { width, height } = screen.getPrimaryDisplay().workAreaSize;
 	win = new BrowserWindow({
 		width: 400,
 		height: 600,
 		minWidth: 350,
 		minHeight: 500,
-		icon: path.join(process.env.VITE_PUBLIC, "icon.png"),
+		icon: path.join(process.env.VITE_PUBLIC ?? "", "icon.png"),
 		webPreferences: {
 			preload: path.join(__dirname, "preload.js"),
 			nodeIntegration: false,

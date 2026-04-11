@@ -79,7 +79,7 @@ async function getDiskInfo() {
     ])
     
     const mainDisk = fsSize[0]
-    const io = disksIO[0]
+    const io = Array.isArray(disksIO) ? disksIO[0] : null
     
     return {
       usage: mainDisk ? Math.round((mainDisk.used / mainDisk.size) * 100) : 0,
@@ -131,14 +131,12 @@ async function getAllInfo() {
 }
 
 function createWindow() {
-  const { width, height } = screen.getPrimaryDisplay().workAreaSize
-  
   win = new BrowserWindow({
     width: 400,
     height: 600,
     minWidth: 350,
     minHeight: 500,
-    icon: path.join(process.env.VITE_PUBLIC, 'icon.png'),
+    icon: path.join(process.env.VITE_PUBLIC ?? '', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,

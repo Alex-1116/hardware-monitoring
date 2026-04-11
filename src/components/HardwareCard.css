@@ -41,6 +41,10 @@
   gap: 12px;
 }
 
+.metric-row.chart-display {
+  justify-content: space-between;
+}
+
 .metric-label {
   font-size: 12px;
   color: var(--text-secondary);
@@ -52,4 +56,33 @@
   font-weight: 500;
   color: var(--text-primary);
   margin-left: auto;
+}
+
+.metric-value.large {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.circular-progress {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.circular-progress-bg {
+  fill: none;
+  stroke: var(--bg-tertiary);
+}
+
+.circular-progress-bar {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.3s ease;
+}
+
+.circular-progress-value {
+  position: absolute;
+  font-size: 12px;
+  font-weight: 600;
 }
