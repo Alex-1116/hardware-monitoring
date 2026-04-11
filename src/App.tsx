@@ -6,6 +6,7 @@ import { CpuCard } from './components/CpuCard'
 import { MemoryCard } from './components/MemoryCard'
 import { GpuCard } from './components/GpuCard'
 import { DiskCard } from './components/DiskCard'
+import { NetworkCard } from './components/NetworkCard'
 import { SettingsPanel } from './components/SettingsPanel'
 import { isHighTemperature, isHighUsage } from './utils/formatters'
 import './App.css'
@@ -122,6 +123,7 @@ function AppContent() {
               <>
                 <GpuCard data={hardwareInfo.gpu} settings={settings} expanded={expanded} />
                 <DiskCard data={hardwareInfo.disk} settings={settings} expanded={expanded} />
+                <NetworkCard data={hardwareInfo.network} settings={settings} expanded={expanded} />
                 
                 {hardwareInfo.fans.length > 0 && (
                   <div className="hardware-card">

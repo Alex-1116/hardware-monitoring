@@ -86,3 +86,121 @@
   font-size: 12px;
   font-weight: 600;
 }
+
+/* Network Card Styles */
+.hardware-card.offline {
+  opacity: 0.6;
+  border-color: var(--border-color);
+}
+
+.hardware-card.offline .card-title {
+  color: var(--text-secondary);
+}
+
+.connection-status {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.connection-status.online {
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.15);
+}
+
+.connection-status.offline {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.15);
+}
+
+.offline-status {
+  justify-content: center;
+  padding: 12px 0;
+}
+
+.offline-indicator {
+  color: #ef4444;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.speed-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.speed-bars .metric-row {
+  gap: 8px;
+}
+
+.speed-bars .metric-label {
+  min-width: 50px;
+  font-weight: 500;
+}
+
+.speed-bars .metric-value {
+  min-width: 70px;
+  text-align: right;
+}
+
+.number-display {
+  display: flex;
+  justify-content: space-around;
+  padding: 8px 0;
+}
+
+.speed-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.speed-label {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.circular-progress-labels {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Chart mode speed display */
+.circular-progress-with-values {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.speed-values {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.speed-value-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.speed-arrow {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.speed-number {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 70px;
+}

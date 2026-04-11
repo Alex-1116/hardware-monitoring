@@ -1,6 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import type { AppSettings } from '../types'
-import { DEFAULT_SETTINGS } from '../types'
 
 interface SettingsContextType {
   settings: AppSettings

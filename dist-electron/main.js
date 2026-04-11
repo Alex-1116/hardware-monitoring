@@ -1,49 +1,44 @@
-import { BrowserWindow, app, ipcMain } from "electron";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
-import * as si from "systeminformation";
+import { BrowserWindow as e, app as t, ipcMain as n } from "electron";
+import { fileURLToPath as r } from "node:url";
+import i from "node:path";
+import * as a from "systeminformation";
 //#region electron/main.ts
-var __dirname = path.dirname(fileURLToPath(import.meta.url));
-process.env.APP_ROOT = path.join(__dirname, "..");
-var VITE_DEV_SERVER_URL = process.env["VITE_DEV_SERVER_URL"];
-var MAIN_DIST = path.join(process.env.APP_ROOT, "dist-electron");
-var RENDERER_DIST = path.join(process.env.APP_ROOT, "dist");
-process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL ? path.join(process.env.APP_ROOT, "public") : RENDERER_DIST;
-var win = null;
-var floatingWin = null;
-async function getCpuInfo() {
+var o = i.dirname(r(import.meta.url));
+process.env.APP_ROOT = i.join(o, "..");
+var s = process.env.VITE_DEV_SERVER_URL, c = i.join(process.env.APP_ROOT, "dist-electron"), l = i.join(process.env.APP_ROOT, "dist");
+process.env.VITE_PUBLIC = s ? i.join(process.env.APP_ROOT, "public") : l;
+var u = null, d = null;
+async function f() {
 	try {
-		const [currentLoad, cpuTemperature, cpuCurrentSpeed] = await Promise.all([
-			si.currentLoad(),
-			si.cpuTemperature(),
-			si.cpuCurrentSpeed()
+		let [e, t, n] = await Promise.all([
+			a.currentLoad(),
+			a.cpuTemperature(),
+			a.cpuCurrentSpeed()
 		]);
 		return {
-			usage: Math.round(currentLoad.currentLoad),
-			temperature: cpuTemperature.main || 0,
-			frequency: cpuCurrentSpeed.avg || 0
+			usage: Math.round(e.currentLoad),
+			temperature: t.main || 0,
+			frequency: n.avg || 0
 		};
-	} catch (error) {
-		console.error("Error getting CPU info:", error);
-		return {
+	} catch (e) {
+		return console.error("Error getting CPU info:", e), {
 			usage: 0,
 			temperature: 0,
 			frequency: 0
 		};
 	}
 }
-async function getMemoryInfo() {
+async function p() {
 	try {
-		const mem = await si.mem();
+		let e = await a.mem();
 		return {
-			total: mem.total,
-			used: mem.used,
-			free: mem.free,
-			usage: Math.round(mem.used / mem.total * 100)
+			total: e.total,
+			used: e.used,
+			free: e.free,
+			usage: Math.round(e.used / e.total * 100)
 		};
-	} catch (error) {
-		console.error("Error getting memory info:", error);
-		return {
+	} catch (e) {
+		return console.error("Error getting memory info:", e), {
 			total: 0,
 			used: 0,
 			free: 0,
@@ -51,19 +46,17 @@ async function getMemoryInfo() {
 		};
 	}
 }
-async function getGpuInfo() {
+async function m() {
 	try {
-		const [graphics, cpuTemperature] = await Promise.all([si.graphics(), si.cpuTemperature()]);
-		const gpu = graphics.controllers[0];
+		let [e, t] = await Promise.all([a.graphics(), a.cpuTemperature()]), n = e.controllers[0];
 		return {
-			usage: gpu?.utilizationGpu || 0,
-			temperature: cpuTemperature?.main || 0,
-			memoryUsed: gpu?.memoryUsed || 0,
-			memoryTotal: gpu?.memoryTotal || 0
+			usage: n?.utilizationGpu || 0,
+			temperature: t?.main || 0,
+			memoryUsed: n?.memoryUsed || 0,
+			memoryTotal: n?.memoryTotal || 0
 		};
-	} catch (error) {
-		console.error("Error getting GPU info:", error);
-		return {
+	} catch (e) {
+		return console.error("Error getting GPU info:", e), {
 			usage: 0,
 			temperature: 0,
 			memoryUsed: 0,
@@ -71,21 +64,18 @@ async function getGpuInfo() {
 		};
 	}
 }
-async function getDiskInfo() {
+async function h() {
 	try {
-		const [fsSize, disksIO] = await Promise.all([si.fsSize(), si.disksIO()]);
-		const mainDisk = fsSize[0];
-		const io = Array.isArray(disksIO) ? disksIO[0] : null;
+		let [e, t] = await Promise.all([a.fsSize(), a.disksIO()]), n = e[0], r = Array.isArray(t) ? t[0] : null;
 		return {
-			usage: mainDisk ? Math.round(mainDisk.used / mainDisk.size * 100) : 0,
-			readSpeed: io?.rIO_sec ? io.rIO_sec / (1024 * 1024) : 0,
-			writeSpeed: io?.wIO_sec ? io.wIO_sec / (1024 * 1024) : 0,
-			total: mainDisk?.size || 0,
-			used: mainDisk?.used || 0
+			usage: n ? Math.round(n.used / n.size * 100) : 0,
+			readSpeed: r?.rIO_sec ? r.rIO_sec / (1024 * 1024) : 0,
+			writeSpeed: r?.wIO_sec ? r.wIO_sec / (1024 * 1024) : 0,
+			total: n?.size || 0,
+			used: n?.used || 0
 		};
-	} catch (error) {
-		console.error("Error getting disk info:", error);
-		return {
+	} catch (e) {
+		return console.error("Error getting disk info:", e), {
 			usage: 0,
 			readSpeed: 0,
 			writeSpeed: 0,
@@ -94,56 +84,87 @@ async function getDiskInfo() {
 		};
 	}
 }
-async function getFanInfo() {
+async function g() {
 	try {
-		await si.system();
-		return [];
+		return await a.system(), [];
 	} catch {
 		return [];
 	}
 }
-async function getVoltageInfo() {
+async function _() {
 	try {
-		await si.system();
-		return [];
+		return await a.system(), [];
 	} catch {
 		return [];
 	}
 }
-async function getAllInfo() {
+var v = null;
+async function y() {
 	try {
-		const [cpu, memory, gpu, disk, fans, voltages] = await Promise.all([
-			getCpuInfo(),
-			getMemoryInfo(),
-			getGpuInfo(),
-			getDiskInfo(),
-			getFanInfo(),
-			getVoltageInfo()
+		let [e, t] = await Promise.all([a.networkStats(), a.inetLatency()]), n = e.find((e) => e.iface !== "lo") || e[0], r = 0, i = 0;
+		if (n && v) {
+			let e = (Date.now() - v.timestamp) / 1e3;
+			if (e > 0) {
+				let t = n.rx_bytes - v.rx_bytes, a = n.tx_bytes - v.tx_bytes;
+				i = Math.max(0, t / e / (1024 * 1024)), r = Math.max(0, a / e / (1024 * 1024));
+			}
+		}
+		return n && (v = {
+			rx_bytes: n.rx_bytes,
+			tx_bytes: n.tx_bytes,
+			timestamp: Date.now()
+		}), {
+			uploadSpeed: r,
+			downloadSpeed: i,
+			latency: t || 0,
+			isOnline: !0,
+			interfaceName: n?.iface || "unknown"
+		};
+	} catch (e) {
+		return console.error("Error getting network info:", e), {
+			uploadSpeed: 0,
+			downloadSpeed: 0,
+			latency: 0,
+			isOnline: !1,
+			interfaceName: "unknown"
+		};
+	}
+}
+async function b() {
+	try {
+		let [e, t, n, r, i, a, o] = await Promise.all([
+			f(),
+			p(),
+			m(),
+			h(),
+			g(),
+			_(),
+			y()
 		]);
 		return {
-			cpu,
-			memory,
-			gpu,
-			disk,
-			fans,
-			voltages
+			cpu: e,
+			memory: t,
+			gpu: n,
+			disk: r,
+			fans: i,
+			voltages: a,
+			network: o
 		};
-	} catch (error) {
-		console.error("Error getting all info:", error);
-		return null;
+	} catch (e) {
+		return console.error("Error getting all info:", e), null;
 	}
 }
-function createWindow() {
-	win = new BrowserWindow({
+function x() {
+	u = new e({
 		width: 400,
 		height: 600,
 		minWidth: 350,
 		minHeight: 500,
-		icon: path.join(process.env.VITE_PUBLIC ?? "", "icon.png"),
+		icon: i.join(process.env.VITE_PUBLIC ?? "", "icon.png"),
 		webPreferences: {
-			preload: path.join(__dirname, "preload.js"),
-			nodeIntegration: false,
-			contextIsolation: true
+			preload: i.join(o, "preload.js"),
+			nodeIntegration: !1,
+			contextIsolation: !0
 		},
 		titleBarStyle: "hiddenInset",
 		trafficLightPosition: {
@@ -152,71 +173,45 @@ function createWindow() {
 		},
 		vibrancy: "under-window",
 		visualEffectState: "active",
-		transparent: true,
-		frame: process.platform === "darwin" ? true : false
-	});
-	win.webContents.on("did-finish-load", () => {
-		win?.webContents.send("main-window-ready");
-	});
-	if (VITE_DEV_SERVER_URL) win.loadURL(VITE_DEV_SERVER_URL);
-	else win.loadFile(path.join(RENDERER_DIST, "index.html"));
+		transparent: !0,
+		frame: process.platform === "darwin"
+	}), u.webContents.on("did-finish-load", () => {
+		u?.webContents.send("main-window-ready");
+	}), s ? u.loadURL(s) : u.loadFile(i.join(l, "index.html"));
 }
-function createFloatingWindow() {
-	if (floatingWin) {
-		floatingWin.focus();
+function S() {
+	if (d) {
+		d.focus();
 		return;
 	}
-	floatingWin = new BrowserWindow({
+	d = new e({
 		width: 200,
 		height: 120,
-		frame: false,
-		alwaysOnTop: true,
-		transparent: true,
-		resizable: false,
+		frame: !1,
+		alwaysOnTop: !0,
+		transparent: !0,
+		resizable: !1,
 		webPreferences: {
-			preload: path.join(__dirname, "preload.js"),
-			nodeIntegration: false,
-			contextIsolation: true
+			preload: i.join(o, "preload.js"),
+			nodeIntegration: !1,
+			contextIsolation: !0
 		}
-	});
-	if (VITE_DEV_SERVER_URL) floatingWin.loadURL(VITE_DEV_SERVER_URL + "#floating");
-	else floatingWin.loadFile(path.join(RENDERER_DIST, "index.html"), { hash: "floating" });
-	floatingWin.on("closed", () => {
-		floatingWin = null;
+	}), s ? d.loadURL(s + "#floating") : d.loadFile(i.join(l, "index.html"), { hash: "floating" }), d.on("closed", () => {
+		d = null;
 	});
 }
-app.whenReady().then(() => {
-	createWindow();
-	app.on("activate", () => {
-		if (BrowserWindow.getAllWindows().length === 0) createWindow();
+t.whenReady().then(() => {
+	x(), t.on("activate", () => {
+		e.getAllWindows().length === 0 && x();
 	});
-});
-app.on("window-all-closed", () => {
-	if (process.platform !== "darwin") app.quit();
-});
-ipcMain.handle("get-cpu-info", getCpuInfo);
-ipcMain.handle("get-memory-info", getMemoryInfo);
-ipcMain.handle("get-gpu-info", getGpuInfo);
-ipcMain.handle("get-disk-info", getDiskInfo);
-ipcMain.handle("get-fan-info", getFanInfo);
-ipcMain.handle("get-voltage-info", getVoltageInfo);
-ipcMain.handle("get-all-info", getAllInfo);
-ipcMain.handle("toggle-floating-window", () => {
-	if (floatingWin) {
-		floatingWin.close();
-		return false;
-	} else {
-		createFloatingWindow();
-		return true;
-	}
-});
-ipcMain.handle("set-window-opacity", (_event, opacity) => {
-	const window = BrowserWindow.getFocusedWindow();
-	if (window) window.setOpacity(opacity);
-});
-ipcMain.handle("set-always-on-top", (_event, flag) => {
-	const window = BrowserWindow.getFocusedWindow();
-	if (window) window.setAlwaysOnTop(flag);
+}), t.on("window-all-closed", () => {
+	process.platform !== "darwin" && t.quit();
+}), n.handle("get-cpu-info", f), n.handle("get-memory-info", p), n.handle("get-gpu-info", m), n.handle("get-disk-info", h), n.handle("get-fan-info", g), n.handle("get-voltage-info", _), n.handle("get-network-info", y), n.handle("get-all-info", b), n.handle("toggle-floating-window", () => d ? (d.close(), !1) : (S(), !0)), n.handle("set-window-opacity", (t, n) => {
+	let r = e.getFocusedWindow();
+	r && r.setOpacity(n);
+}), n.handle("set-always-on-top", (t, n) => {
+	let r = e.getFocusedWindow();
+	r && r.setAlwaysOnTop(n);
 });
 //#endregion
-export { MAIN_DIST, RENDERER_DIST, VITE_DEV_SERVER_URL };
+export { c as MAIN_DIST, l as RENDERER_DIST, s as VITE_DEV_SERVER_URL };

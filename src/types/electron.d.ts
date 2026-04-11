@@ -1,4 +1,4 @@
-import type { CpuInfo, MemoryInfo, GpuInfo, DiskInfo, FanInfo, VoltageInfo, AllHardwareInfo } from './types'
+import type { CpuInfo, MemoryInfo, GpuInfo, DiskInfo, FanInfo, VoltageInfo, NetworkInfo, AllHardwareInfo } from './types'
 
 declare global {
   interface Window {
@@ -9,6 +9,7 @@ declare global {
       getDiskInfo: () => Promise<DiskInfo>
       getFanInfo: () => Promise<FanInfo[]>
       getVoltageInfo: () => Promise<VoltageInfo[]>
+      getNetworkInfo: () => Promise<NetworkInfo>
       getAllInfo: () => Promise<AllHardwareInfo>
       toggleFloatingWindow: () => Promise<boolean>
       setWindowOpacity: (opacity: number) => Promise<void>
