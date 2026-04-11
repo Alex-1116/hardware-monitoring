@@ -7,6 +7,7 @@ electron.contextBridge.exposeInMainWorld("electronAPI", {
 	getDiskInfo: () => electron.ipcRenderer.invoke("get-disk-info"),
 	getFanInfo: () => electron.ipcRenderer.invoke("get-fan-info"),
 	getVoltageInfo: () => electron.ipcRenderer.invoke("get-voltage-info"),
+	getNetworkInfo: () => electron.ipcRenderer.invoke("get-network-info"),
 	getAllInfo: () => electron.ipcRenderer.invoke("get-all-info"),
 	toggleFloatingWindow: () => electron.ipcRenderer.invoke("toggle-floating-window"),
 	setWindowOpacity: (opacity) => electron.ipcRenderer.invoke("set-window-opacity", opacity),
